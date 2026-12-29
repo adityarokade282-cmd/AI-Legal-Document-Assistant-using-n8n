@@ -1,0 +1,256 @@
+{
+  "name": "AI Legal Document Assistant",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "6463ab1e-e7d7-4fdd-b267-d15f182bc0b5",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "15663147-357a-493e-8b23-db86f4891925",
+              "name": "document_text",
+              "value": "Paste your legal document text here. Example: This is a sample rental agreement between a landlord and tenant...",
+              "type": "string"
+            },
+            {
+              "id": "7edd73cf-739c-4a8c-bb25-4e7adbb19acf",
+              "name": "document_type",
+              "value": "Rental Agreement",
+              "type": "string"
+            },
+            {
+              "id": "19c2af1a-068c-4a85-b853-953e6e652a31",
+              "name": "jurisdiction",
+              "value": "India",
+              "type": "string"
+            },
+            {
+              "id": "9da34fb0-bb9d-4716-bca6-94c35d288918",
+              "name": "user_question",
+              "value": "Summarize this document, identify important clauses, risks, missing information, and questions I should ask a qualified lawyer.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0fc3919e-5256-41f0-86fb-6b1615ba0053",
+      "name": "Document Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-goog-api-key",
+              "value": ""
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({\n  contents: [\n    {\n      role: \"user\",\n      parts: [\n        {\n          text: \"You are an informational legal document assistant. Analyze this legal document. Provide a summary, important clauses, potential risks, missing information, and questions to ask a qualified lawyer. Do not claim to provide legal advice.\\n\\nJurisdiction: \" + $json.jurisdiction +\n          \"\\nDocument Type: \" + $json.document_type +\n          \"\\nUser Question: \" + $json.user_question +\n          \"\\nDocument Text: \" + $json.document_text\n        }\n      ]\n    }\n  ],\n  generationConfig: {\n    temperature: 0.2\n  }\n}) }}",
+        "options": {}
+      },
+      "id": "4ad0743c-ac2c-4cab-90d1-a89c56ebd85d",
+      "name": "Gemini Legal Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        464,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst text = response.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\\n') || 'No analysis text returned. Check your Gemini API key and input.';\nreturn [{ json: { analysis: text, disclaimer: 'For informational purposes only. This is not legal advice and does not create a lawyer-client relationship. Consult a qualified lawyer before signing, submitting, or relying on a legal document.' } }];"
+      },
+      "id": "426cfcdd-3925-4ee1-8d3f-7cb627dcf6d0",
+      "name": "Format Legal Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1aChMU5qOSTDFMRumt0OxsZElCNyiFVggK-RzRuAyl-o",
+          "mode": "list",
+          "cachedResultName": "aditya rokade ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aChMU5qOSTDFMRumt0OxsZElCNyiFVggK-RzRuAyl-o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1939994574,
+          "mode": "list",
+          "cachedResultName": "Sheet13",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aChMU5qOSTDFMRumt0OxsZElCNyiFVggK-RzRuAyl-o/edit#gid=1939994574"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "analysis",
+              "displayName": "analysis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "disclaimer",
+              "displayName": "disclaimer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        928,
+        0
+      ],
+      "id": "90c42306-9122-43d8-8035-553b29140b77",
+      "name": "Save Legal Analysis",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "h3VMSJPDkBltzff2",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "adityarokade2004@gmail.com",
+        "subject": "AI Legal Document Analysis Report",
+        "emailType": "text",
+        "message": "Hello,  Your legal document analysis has been completed successfully.  Please find the legal analysis report in the Google Sheet.  Note: This AI-generated analysis is for informational purposes only and is not a substitute for advice from a qualified lawyer.  Thank you. AI Legal Document Assistant",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1152,
+        0
+      ],
+      "id": "ee469d0b-435c-458d-a0b2-9bd85e800acb",
+      "name": "Send Legal Analysis Report",
+      "webhookId": "51f4ecf7-b096-4d7e-b26d-678b4ba598fd",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WEO7xnBf5SZ6NsP2",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Document Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document Input": {
+      "main": [
+        [
+          {
+            "node": "Gemini Legal Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Legal Analysis": {
+      "main": [
+        [
+          {
+            "node": "Format Legal Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Legal Analysis": {
+      "main": [
+        [
+          {
+            "node": "Save Legal Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Legal Analysis": {
+      "main": [
+        [
+          {
+            "node": "Send Legal Analysis Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1c281296-1fb4-462d-b6a5-0956b0780bb2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4894509123381504cfa6bb2028bcdde77c64aab6beb19aca5728ca6e916582c9"
+  },
+  "nodeGroups": [],
+  "id": "vnSJkfQFcQf0X2Pt",
+  "tags": []
+}
